@@ -21,6 +21,7 @@
      Google Fonts al abrir: la pagina no se dibuja hasta recibirlas, y con una
      conexion lenta o un macOS viejo la ventana quedaba en negro. -->
 <link rel="stylesheet" href="fonts/fonts.css">
+<script src="vendor/hls.min.js"></script>
 <style>
   :root {
     --void:    #060507;
@@ -1260,7 +1261,26 @@
     document.getElementById("playerTitulo").textContent = titulo;
   }
 
+  // SoundCloud entrega casi todo como streaming HLS: Safari (Mac) lo toca solo;
+  // en Windows lo hace hls.js.
+  let hlsPrevia = null;
+  function cargarAudio(url, esHls) {
+    if (hlsPrevia) { hlsPrevia.destroy(); hlsPrevia = null; }
+    if (!esHls || audioPrevia.canPlayType("application/vnd.apple.mpegurl")) {
+      audioPrevia.src = url;
+      audioPrevia.load();
+      return true;
+    }
+    if (!(window.Hls && Hls.isSupported())) return false;
+    audioPrevia.src = "";
+    hlsPrevia = new Hls();
+    hlsPrevia.loadSource(url);
+    hlsPrevia.attachMedia(audioPrevia);
+    return true;
+  }
+
   function detenerVistaPrevia() {
+    if (hlsPrevia) { hlsPrevia.destroy(); hlsPrevia = null; }
     previa.token++;
     previa.url = null;
     audioPrevia.pause();
@@ -1295,11 +1315,13 @@
       return;
     }
     mostrarReproductor(`${entrada.artist ? entrada.artist + " — " : ""}${entrada.title}`);
-    audioPrevia.src = r.url;
-    // Sin load() explicito el navegador puede no pedir ni la duración (con
-    // preload="none" nunca), y entonces "loadedmetadata" -que dispara el salto
-    // al 35% y el play- no llega nunca.
-    audioPrevia.load();
+    // load() explícito: sin él el navegador puede no pedir ni la duración, y
+    // "loadedmetadata" -que dispara el salto al 35% y el play- no llega nunca.
+    if (!cargarAudio(r.url, r.hls)) {
+      previa.url = null;
+      boton.textContent = "▶";
+      mostrarReproductor(`${entrada.title}  ·  Este equipo no puede reproducir el streaming de SoundCloud`);
+    }
   }
 
   audioPrevia.addEventListener("loadedmetadata", () => {

@@ -391,7 +391,9 @@ class WebViewAPI:
         opts = {
             "quiet": True, "no_warnings": True, "skip_download": True,
             "noplaylist": True, "socket_timeout": 15,
-            "format": ("http_mp3_1_0/bestaudio[protocol^=http]/bestaudio" if es_sc
+            # SoundCloud ya casi no da el MP3 directo: si no esta, su streaming HLS
+            # (la pagina lo toca con hls.js, o Safari por si solo).
+            "format": ("http_mp3_1_0/hls_aac_160k/bestaudio" if es_sc
                        else "bestaudio[ext=m4a]/bestaudio"),
         }
         if es_sc:
@@ -410,9 +412,8 @@ class WebViewAPI:
             stream = info["requested_formats"][0].get("url")
         if not stream:
             return {"ok": False, "error": "No se pudo obtener el audio."}
-        if str(info.get("protocol", "")).startswith("m3u8"):
-            return {"ok": False, "error": "Este tema solo ofrece un formato que no se puede escuchar aquí."}
-        return {"ok": True, "url": stream, "duracion": info.get("duration") or 0}
+        hls = str(info.get("protocol", "")).startswith("m3u8")
+        return {"ok": True, "url": stream, "hls": hls, "duracion": info.get("duration") or 0}
 
     def _descubrir(self, cli) -> list:
         """
