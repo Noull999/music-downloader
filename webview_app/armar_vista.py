@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 ENLACE_FUENTES = '<link rel="stylesheet" href="fonts/fonts.css">'
+SCRIPT_HLS = '<script src="vendor/hls.min.js"></script>'
 
 
 def _css_con_fuentes_adentro(carpeta_fuentes: Path) -> str:
@@ -31,4 +32,7 @@ def armar_html(ruta_vista: str) -> str:
     if ENLACE_FUENTES not in html:
         raise ValueError("view.html ya no enlaza fonts/fonts.css: revisar armar_vista.py")
     estilo = "<style>\n" + _css_con_fuentes_adentro(vista.parent / "fonts") + "\n</style>"
-    return html.replace(ENLACE_FUENTES, estilo, 1)
+    html = html.replace(ENLACE_FUENTES, estilo, 1)
+    # Sin servidor, "vendor/hls.min.js" no se puede pedir: va adentro.
+    hls = (vista.parent / "vendor" / "hls.min.js").read_text(encoding="utf-8")
+    return html.replace(SCRIPT_HLS, "<script>" + hls.replace("</script", "<\\/script") + "</script>", 1)

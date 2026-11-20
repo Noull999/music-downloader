@@ -28,3 +28,12 @@ class TestArmarVista(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestHlsAdentro(unittest.TestCase):
+    """SoundCloud solo da streaming HLS: la vista previa necesita hls.js dentro de la página."""
+
+    def test_hls_va_adentro_y_no_como_archivo(self):
+        html = armar_html(str(VISTA))
+        assert "vendor/hls.min.js" not in html
+        assert "Hls" in html
