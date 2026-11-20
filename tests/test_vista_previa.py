@@ -50,7 +50,7 @@ class TestVistaPrevia(unittest.TestCase):
         parche, cap = _con_yt_dlp({"url": "https://cdn/audio.m4a", "duration": 211, "protocol": "https"})
         with parche:
             r = _api().get_preview_url("https://www.youtube.com/watch?v=x")
-        assert r == {"ok": True, "url": "https://cdn/audio.m4a", "duracion": 211}
+        assert r == {"ok": True, "url": "https://cdn/audio.m4a", "hls": False, "duracion": 211}
 
     def test_no_descarga_nada(self):
         parche, cap = _con_yt_dlp({"url": "https://cdn/a.m4a", "protocol": "https"})
@@ -64,11 +64,11 @@ class TestVistaPrevia(unittest.TestCase):
             _api().get_preview_url("https://www.youtube.com/watch?v=x")
         assert "m4a" in cap["opts"]["format"]
 
-    def test_soundcloud_pide_el_mp3_directo_y_no_hls(self):
+    def test_soundcloud_prefiere_el_mp3_directo_y_si_no_el_hls(self):
         parche, cap = _con_yt_dlp({"url": "https://cdn/a.mp3", "protocol": "http"})
         with parche:
             _api().get_preview_url("https://soundcloud.com/a/t")
-        assert cap["opts"]["format"].startswith("http_mp3_1_0")
+        assert cap["opts"]["format"].startswith("http_mp3_1_0/hls_aac_160k")
 
     def test_soundcloud_usa_el_token_si_hay(self):
         parche, cap = _con_yt_dlp({"url": "https://cdn/a.mp3", "protocol": "http"})
@@ -76,12 +76,12 @@ class TestVistaPrevia(unittest.TestCase):
             _api(token="OAuth 2-abc").get_preview_url("https://soundcloud.com/a/t")
         assert cap["opts"]["extractor_args"] == {"soundcloud": {"oauth_token": ["OAuth 2-abc"]}}
 
-    def test_un_formato_hls_se_rechaza(self):
-        # Un reproductor de pagina no toca m3u8: mejor avisar que quedar mudo.
+    def test_un_formato_hls_se_marca_para_hls_js(self):
+        # SoundCloud ya casi solo da HLS: la pagina lo toca con hls.js (o Safari).
         parche, _ = _con_yt_dlp({"url": "https://cdn/a.m3u8", "protocol": "m3u8_native"})
         with parche:
             r = _api().get_preview_url("https://soundcloud.com/a/t")
-        assert r["ok"] is False and "formato" in r["error"]
+        assert r["ok"] is True and r["hls"] is True and r["url"] == "https://cdn/a.m3u8"
 
     def test_sin_enlace_avisa(self):
         parche, _ = _con_yt_dlp({"duration": 100})
